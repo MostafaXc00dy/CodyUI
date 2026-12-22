@@ -1,4 +1,12 @@
-# 1.6.66
+# CodyUI 1.0.0
+
+- Added optional Colorpicker and Keybind controls to Toggle.
+- Added mouse bindings and Rainbow with a separate BaseColor.
+- Configs preserve the base color, Rainbow state, and Keybind.
+
+## Original WindUI history
+
+### 1.6.66
 
 ## Changelog
 

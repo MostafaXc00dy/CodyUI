@@ -1,39 +1,32 @@
-<!--<h1 align="center">WindUI</h1> -->
+# CodyUI
 
-<!--
-<picture>
-    <source srcset="docs/banner-dark.webp" media="(prefers-color-scheme: dark)">
-    <source srcset="docs/banner-light.webp" media="(prefers-color-scheme: light)">
-    <img src="docs/banner-light.webp" alt="WindUI Banner">
-</picture>-->
+CodyUI is a general-purpose Roblox UI library based on [WindUI](https://github.com/Footagesus/WindUI). It provides windows, tabs, themes, common controls, and config saving and loading.
 
-<img src="docs/WindUI – Themes.png" alt="WindUI Banner">
+## Install
 
-I might rewrite this project from scratch later.
+```lua
+local CodyUI = loadstring(game:HttpGet("https://raw.githubusercontent.com/MostafaXc00dy/CodyUI/main/dist/main.lua"))()
+```
 
-> [!WARNING]
-> This WindUI was not inspired by, and the name has nothing to do with UI Frameworks
+## Example
 
-> [!WARNING]
-> WindUI is currently in Beta.
-> This project is still under active development. Bugs, issues, and unstable features may occur. We’re constantly working on improvements, so please be patient and report any problems you encounter.
+```lua
+local CodyUI = loadstring(game:HttpGet("https://raw.githubusercontent.com/MostafaXc00dy/CodyUI/main/dist/main.lua"))()
 
-## Credits
+local Window = CodyUI:CreateWindow({ Title = "Example" })
+local Tab = Window:Tab({ Title = "Controls" })
+Tab:Toggle({ Title = "Enabled", Value = false })
+```
 
-#### Icons (https://github.com/Footagesus/Icons)
+## CodyUI additions
 
-- [Lucide-Icons](https://github.com/lucide-icons/lucide)
-- [Craft Icons](https://www.figma.com/community/file/1415718327120418204)
-- [Geist Icons](https://vercel.com/geist/icons)
-- [Solar Icons](https://icones.js.org/collection/solar)
-- [SF Symbols](https://sf-symbols-one.vercel.app/)
+- Toggles can include a Colorpicker and a Keybind.
+- Keybinds support keyboard keys and mouse buttons.
+- Colorpickers support Rainbow; configs keep the base color, Rainbow state and speed separate.
+- Configs save and restore toggle colorpicker and keybind settings.
 
-### Links
+## Credits and license
 
-- [Discord Server](https://discord.gg/ftgs-development-hub-1300692552005189632)
-- [Documentation](https://footagesus.github.io/treehub-web/docs/windui)
-- [Installation](https://footagesus.github.io/WindUI-Docs/docs/installation)
-- [Example](/main_example.lua) (wip)
-    ```luau
-    loadstring(game:HttpGet('https://raw.githubusercontent.com/Footagesus/WindUI/refs/heads/main/main_example.lua'))()
-    ```
+CodyUI is developed and maintained by c00dy. It is based on WindUI by [Footagesus](https://github.com/Footagesus/WindUI); the original project and its copyrights are retained.
+
+MIT License. See [LICENSE](LICENSE).

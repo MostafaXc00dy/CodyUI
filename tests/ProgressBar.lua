@@ -1,6 +1,6 @@
-local WindUI = require("../src/Init")
+local CodyUI = require("../src/Init")
 
-local Window = WindUI:CreateWindow({
+local Window = CodyUI:CreateWindow({
 	Title = "ProgressBar Test",
 })
 

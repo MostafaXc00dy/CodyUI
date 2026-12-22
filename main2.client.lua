@@ -1,5 +1,5 @@
 --[[
-    WindUI Example 2
+    CodyUI Example 2
 ]]
 
 local cloneref = (cloneref or clonereference or function(instance)
@@ -8,7 +8,7 @@ end)
 local ReplicatedStorage = cloneref(game:GetService("ReplicatedStorage"))
 local RunService = cloneref(game:GetService("RunService"))
 
-local WindUI
+local CodyUI
 
 do
 	local ok, result = pcall(function()
@@ -16,23 +16,23 @@ do
 	end)
 
 	if ok then
-		WindUI = result
+		CodyUI = result
 	else
 		if RunService:IsStudio() or not writefile then
-			WindUI = require(ReplicatedStorage:WaitForChild("WindUI"):WaitForChild("Init"))
+			CodyUI = require(ReplicatedStorage:WaitForChild("CodyUI"):WaitForChild("Init"))
 		else
-			WindUI =
-				loadstring(game:HttpGet("https://raw.githubusercontent.com/Footagesus/WindUI/main/dist/main.lua"))()
+			CodyUI =
+				loadstring(game:HttpGet("https://raw.githubusercontent.com/MostafaXc00dy/CodyUI/main/dist/main.lua"))()
 		end
 	end
 end
 
---WindUI.TransparencyValue = .9
+--CodyUI.TransparencyValue = .9
 local ThemeName = "Dark"
 
-local Window = WindUI:CreateWindow({
-	Title = "WindUI Library",
-	Author = "by .ftgs",
+local Window = CodyUI:CreateWindow({
+	Title = "CodyUI Library",
+	Author = "by c00dy",
 	Icon = "solar:wind-bold",
 	Theme = ThemeName,
 	--NewElements = true,
@@ -52,7 +52,7 @@ local Window = WindUI:CreateWindow({
 })
 
 Window:Tag({
-	Title = "v1.6.64-fix",
+	Title = "v" .. CodyUI.Version,
 	Color = "ElementBackground",
 })
 
@@ -86,8 +86,8 @@ local InfoTab = Window:Tab({
 })
 
 InfoTab:Paragraph({
-	Title = "WindUI",
-	Desc = "WindUI is a open source UI library for Roblox Script Hubs",
+	Title = "CodyUI",
+	Desc = "CodyUI is a general-purpose Roblox UI library based on WindUI.",
 	Buttons = {
 		{
 			Title = "GitHub",

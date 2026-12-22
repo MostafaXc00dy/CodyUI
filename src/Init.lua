@@ -1,4 +1,4 @@
-local WindUI = {
+local CodyUI = {
 	Window = nil,
 	Theme = nil,
 	Creator = require("./modules/Creator"),
@@ -30,7 +30,7 @@ local cloneref = (cloneref or clonereference or function(instance)
 	return instance
 end)
 
-WindUI.cloneref = cloneref
+CodyUI.cloneref = cloneref
 
 local HttpService = cloneref(game:GetService("HttpService"))
 local Players = cloneref(game:GetService("Players"))
@@ -38,11 +38,11 @@ local CoreGui = cloneref(game:GetService("CoreGui"))
 local RunService = cloneref(game:GetService("RunService"))
 local UserInputService = cloneref(game:GetService("UserInputService"))
 
-function WindUI.GenerateGUID()
+function CodyUI.GenerateGUID()
 	return HttpService:GenerateGUID(false)
 end
 
-local CurInput = WindUI.GenerateGUID()
+local CurInput = CodyUI.GenerateGUID()
 
 UserInputService.InputBegan:Connect(function(Input, GameProcessed)
 	--[[if GameProcessed then
@@ -54,23 +54,23 @@ UserInputService.InputBegan:Connect(function(Input, GameProcessed)
 			Input.UserInputType == Enum.UserInputType.MouseButton1
 			or Input.UserInputType == Enum.UserInputType.Touch
 		then
-			if WindUI.CurrentInput and WindUI.CurrentInput ~= CurInput then
+			if CodyUI.CurrentInput and CodyUI.CurrentInput ~= CurInput then
 				return
 			end
 
-			WindUI.CurrentInput = CurInput
+			CodyUI.CurrentInput = CurInput
 			--print(CurInput)
-			--WindUI.InputStartedOnUI = false
+			--CodyUI.InputStartedOnUI = false
 		end
 	end)
 end)
 UserInputService.InputEnded:Connect(function(Input, GameProcessed)
 	if Input.UserInputType == Enum.UserInputType.MouseButton1 or Input.UserInputType == Enum.UserInputType.Touch then
-		if WindUI.CurrentInput and WindUI.CurrentInput ~= CurInput then
+		if CodyUI.CurrentInput and CodyUI.CurrentInput ~= CurInput then
 			return
 		end
 
-		WindUI.CurrentInput = nil
+		CodyUI.CurrentInput = nil
 	end
 end)
 
@@ -78,36 +78,37 @@ local LocalPlayer = Players.LocalPlayer or nil
 
 local Package = HttpService:JSONDecode(require("../build/package"))
 if Package then
-	WindUI.Version = Package.version
+	CodyUI.Version = Package.version
 end
 
 local KeySystem = require("./components/KeySystem")
 
-local Creator = WindUI.Creator
+local Creator = CodyUI.Creator
 
 local New = Creator.New
 
 --local Tween = Creator.Tween
---local ServicesModule = WindUI.Services
+--local ServicesModule = CodyUI.Services
 
 local Acrylic = require("./utils/Acrylic/Init")
 
 local ProtectGui = protectgui or (syn and syn.protect_gui) or function() end
 
 local GUIParent = gethui and gethui() or (CoreGui or LocalPlayer:WaitForChild("PlayerGui"))
+local BaseDisplayOrder = 100000
 
 local UIScaleObj = New("UIScale", {
-	Scale = WindUI.UIScale,
+	Scale = CodyUI.UIScale,
 })
 
-WindUI.UIScaleObj = UIScaleObj
+CodyUI.UIScaleObj = UIScaleObj
 
-WindUI.ScreenGui = New("ScreenGui", {
-	Name = "WindUI",
+CodyUI.ScreenGui = New("ScreenGui", {
+	Name = "CodyUI",
 	Parent = GUIParent,
 	IgnoreGuiInset = true,
 	ScreenInsets = "None",
-	DisplayOrder = -99999,
+	DisplayOrder = BaseDisplayOrder,
 }, {
 
 	New("Folder", {
@@ -130,111 +131,114 @@ WindUI.ScreenGui = New("ScreenGui", {
 	}),
 })
 
-WindUI.NotificationGui = New("ScreenGui", {
-	Name = "WindUI/Notifications",
+CodyUI.NotificationGui = New("ScreenGui", {
+	Name = "CodyUI/Notifications",
 	Parent = GUIParent,
 	IgnoreGuiInset = true,
+	DisplayOrder = BaseDisplayOrder + 1,
 })
-WindUI.DropdownGui = New("ScreenGui", {
-	Name = "WindUI/Dropdowns",
+CodyUI.DropdownGui = New("ScreenGui", {
+	Name = "CodyUI/Dropdowns",
 	Parent = GUIParent,
 	IgnoreGuiInset = true,
+	DisplayOrder = BaseDisplayOrder + 2,
 })
-WindUI.TooltipGui = New("ScreenGui", {
-	Name = "WindUI/Tooltips",
+CodyUI.TooltipGui = New("ScreenGui", {
+	Name = "CodyUI/Tooltips",
 	Parent = GUIParent,
 	IgnoreGuiInset = true,
+	DisplayOrder = BaseDisplayOrder + 3,
 })
-ProtectGui(WindUI.ScreenGui)
-ProtectGui(WindUI.NotificationGui)
-ProtectGui(WindUI.DropdownGui)
-ProtectGui(WindUI.TooltipGui)
+ProtectGui(CodyUI.ScreenGui)
+ProtectGui(CodyUI.NotificationGui)
+ProtectGui(CodyUI.DropdownGui)
+ProtectGui(CodyUI.TooltipGui)
 
-Creator.Init(WindUI)
+Creator.Init(CodyUI)
 
-function WindUI:SetParent(parent)
-	if WindUI.ScreenGui then
-		WindUI.ScreenGui.Parent = parent
+function CodyUI:SetParent(parent)
+	if CodyUI.ScreenGui then
+		CodyUI.ScreenGui.Parent = parent
 	end
-	if WindUI.NotificationGui then
-		WindUI.NotificationGui.Parent = parent
+	if CodyUI.NotificationGui then
+		CodyUI.NotificationGui.Parent = parent
 	end
-	if WindUI.DropdownGui then
-		WindUI.DropdownGui.Parent = parent
+	if CodyUI.DropdownGui then
+		CodyUI.DropdownGui.Parent = parent
 	end
-	if WindUI.TooltipGui then
-		WindUI.TooltipGui.Parent = parent
+	if CodyUI.TooltipGui then
+		CodyUI.TooltipGui.Parent = parent
 	end
 end
-math.clamp(WindUI.TransparencyValue, 0, 1)
+math.clamp(CodyUI.TransparencyValue, 0, 1)
 
-local Holder = WindUI.NotificationModule.Init(WindUI.NotificationGui)
+local Holder = CodyUI.NotificationModule.Init(CodyUI.NotificationGui)
 
-function WindUI:Notify(Config)
+function CodyUI:Notify(Config)
 	Config.Holder = Holder.Frame
-	Config.Window = WindUI.Window
-	--Config.WindUI = WindUI
-	return WindUI.NotificationModule.New(Config)
+	Config.Window = CodyUI.Window
+	--Config.CodyUI = CodyUI
+	return CodyUI.NotificationModule.New(Config)
 end
 
-function WindUI:SetNotificationLower(Val)
+function CodyUI:SetNotificationLower(Val)
 	Holder.SetLower(Val)
 end
 
-function WindUI:SetFont(FontId)
+function CodyUI:SetFont(FontId)
 	Creator.UpdateFont(FontId)
 end
 
-function WindUI:OnThemeChange(func)
-	WindUI.OnThemeChangeFunction = func
+function CodyUI:OnThemeChange(func)
+	CodyUI.OnThemeChangeFunction = func
 end
 
-function WindUI:AddTheme(LTheme)
-	WindUI.Themes[LTheme.Name] = LTheme
+function CodyUI:AddTheme(LTheme)
+	CodyUI.Themes[LTheme.Name] = LTheme
 	return LTheme
 end
 
-function WindUI:SetTheme(Value)
-	if WindUI.Themes[Value] then
-		WindUI.Theme = WindUI.Themes[Value]
-		Creator.SetTheme(WindUI.Themes[Value])
+function CodyUI:SetTheme(Value)
+	if CodyUI.Themes[Value] then
+		CodyUI.Theme = CodyUI.Themes[Value]
+		Creator.SetTheme(CodyUI.Themes[Value])
 
-		if WindUI.OnThemeChangeFunction then
-			WindUI.OnThemeChangeFunction(Value)
+		if CodyUI.OnThemeChangeFunction then
+			CodyUI.OnThemeChangeFunction(Value)
 		end
 
-		return WindUI.Themes[Value]
+		return CodyUI.Themes[Value]
 	end
 	return nil
 end
 
-function WindUI:GetThemes()
-	return WindUI.Themes
+function CodyUI:GetThemes()
+	return CodyUI.Themes
 end
-function WindUI:GetCurrentTheme()
-	return WindUI.Theme.Name
+function CodyUI:GetCurrentTheme()
+	return CodyUI.Theme.Name
 end
-function WindUI:GetTransparency()
-	return WindUI.Transparent or false
+function CodyUI:GetTransparency()
+	return CodyUI.Transparent or false
 end
-function WindUI:GetWindowSize()
-	return WindUI.Window.UIElements.Main.Size
+function CodyUI:GetWindowSize()
+	return CodyUI.Window.UIElements.Main.Size
 end
-function WindUI:Localization(LocalizationConfig)
-	return WindUI.LocalizationModule:New(LocalizationConfig, Creator)
+function CodyUI:Localization(LocalizationConfig)
+	return CodyUI.LocalizationModule:New(LocalizationConfig, Creator)
 end
 
-function WindUI:SetLanguage(Value)
+function CodyUI:SetLanguage(Value)
 	if Creator.Localization then
 		return Creator.SetLanguage(Value)
 	end
 	return false
 end
 
-function WindUI:ToggleAcrylic(Value)
-	if WindUI.Window and WindUI.Window.AcrylicPaint and WindUI.Window.AcrylicPaint.Model then
-		WindUI.Window.Acrylic = Value
-		WindUI.Window.AcrylicPaint.Model.Transparency = Value and 0.98 or 1
+function CodyUI:ToggleAcrylic(Value)
+	if CodyUI.Window and CodyUI.Window.AcrylicPaint and CodyUI.Window.AcrylicPaint.Model then
+		CodyUI.Window.Acrylic = Value
+		CodyUI.Window.AcrylicPaint.Model.Transparency = Value and 0.98 or 1
 		if Value then
 			Acrylic.Enable()
 		else
@@ -243,7 +247,7 @@ function WindUI:ToggleAcrylic(Value)
 	end
 end
 
-function WindUI:Gradient(stops, props)
+function CodyUI:Gradient(stops, props)
 	local colorSequence = {}
 	local transparencySequence = {}
 
@@ -290,24 +294,24 @@ function WindUI:Gradient(stops, props)
 	return gradientData
 end
 
-function WindUI:Popup(PopupConfig)
-	PopupConfig.WindUI = WindUI
-	return require("./components/popup/Init").new(PopupConfig, WindUI.ScreenGui.Popups)
+function CodyUI:Popup(PopupConfig)
+	PopupConfig.CodyUI = CodyUI
+	return require("./components/popup/Init").new(PopupConfig, CodyUI.ScreenGui.Popups)
 end
 
-WindUI.Themes = require("./themes/Init")(WindUI, Creator)
+CodyUI.Themes = require("./themes/Init")(CodyUI, Creator)
 
-Creator.Themes = WindUI.Themes
+Creator.Themes = CodyUI.Themes
 
-WindUI:SetTheme("Dark")
-WindUI:SetLanguage(Creator.Language)
+CodyUI:SetTheme("Dark")
+CodyUI:SetLanguage(Creator.Language)
 
-function WindUI:CreateWindow(Config)
+function CodyUI:CreateWindow(Config)
 	local CreateWindow = require("./components/window/Init")
 
 	if not RunService:IsStudio() and writefile then
-		if not isfolder("WindUI") then
-			makefolder("WindUI")
+		if not isfolder("CodyUI") then
+			makefolder("CodyUI")
 		end
 		if Config.Folder then
 			makefolder(Config.Folder)
@@ -316,20 +320,20 @@ function WindUI:CreateWindow(Config)
 		end
 	end
 
-	Config.WindUI = WindUI
-	Config.Window = WindUI.Window
-	Config.Parent = WindUI.ScreenGui.Window
+	Config.CodyUI = CodyUI
+	Config.Window = CodyUI.Window
+	Config.Parent = CodyUI.ScreenGui.Window
 
-	if WindUI.Window then
+	if CodyUI.Window then
 		warn("You cannot create more than one window")
 		return
 	end
 
 	local CanLoadWindow = true
 
-	local Theme = WindUI.Themes[Config.Theme or "Dark"]
+	local Theme = CodyUI.Themes[Config.Theme or "Dark"]
 
-	--WindUI.Theme = Theme
+	--CodyUI.Theme = Theme
 	Creator.SetTheme(Theme)
 
 	local hwid = gethwid or function()
@@ -382,7 +386,7 @@ function WindUI:CreateWindow(Config)
 				local isSuccess = false
 
 				for _, i in next, Config.KeySystem.API do
-					local serviceData = WindUI.Services[i.Type]
+					local serviceData = CodyUI.Services[i.Type]
 					if serviceData then
 						local args = {}
 						for _, argName in next, serviceData.Args do
@@ -414,19 +418,19 @@ function WindUI:CreateWindow(Config)
 
 	local Window = CreateWindow(Config)
 
-	WindUI.Transparent = Config.Transparent
-	WindUI.Window = Window
+	CodyUI.Transparent = Config.Transparent
+	CodyUI.Window = Window
 
 	if Config.Acrylic then
 		Acrylic.init()
 	end
 
 	-- function Window:ToggleTransparency(Value)
-	--     WindUI.Transparent = Value
-	--     WindUI.Window.Transparent = Value
+	--     CodyUI.Transparent = Value
+	--     CodyUI.Window.Transparent = Value
 
-	--     Window.UIElements.Main.Background.BackgroundTransparency = Value and WindUI.TransparencyValue or 0
-	--     Window.UIElements.Main.Background.ImageLabel.ImageTransparency = Value and WindUI.TransparencyValue or 0
+	--     Window.UIElements.Main.Background.BackgroundTransparency = Value and CodyUI.TransparencyValue or 0
+	--     Window.UIElements.Main.Background.ImageLabel.ImageTransparency = Value and CodyUI.TransparencyValue or 0
 	--     Window.UIElements.Main.Gradient.UIGradient.Transparency = NumberSequence.new{
 	--         NumberSequenceKeypoint.new(0, 1),
 	--         NumberSequenceKeypoint.new(1, Value and 0.85 or 0.7),
@@ -436,4 +440,4 @@ function WindUI:CreateWindow(Config)
 	return Window
 end
 
-return WindUI
+return CodyUI

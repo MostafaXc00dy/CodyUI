@@ -1,12 +1,6 @@
-local cloneref = (cloneref or clonereference or function(instance)
-	return instance
-end)
-
-local UserInputService = cloneref(game:GetService("UserInputService"))
-
 local Creator = require("../modules/Creator")
 local New = Creator.New
-local Tween = Creator.Tween
+local KeybindInput = require("./KeybindInput")
 
 local Element = {
 	UICorner = 6,
@@ -16,36 +10,19 @@ local Element = {
 local CreateLabel = require("../components/ui/Label").New
 
 function Element:New(Config)
-	local function NormalizeKeyCode(value)
-		if typeof(value) == "EnumItem" then
-			return value.Name
-		elseif type(value) == "string" then
-			return value
-		else
-			return "F"
-		end
-	end
-
 	local Keybind = {
 		__type = "Keybind",
 		Title = Config.Title or "Keybind",
 		Desc = Config.Desc or nil,
 		Locked = Config.Locked or false,
 		LockedTitle = Config.LockedTitle,
-		Value = NormalizeKeyCode(Config.Value) or "F",
+		Value = KeybindInput.Normalize(Config.Value) or (type(Config.Value) == "string" and Config.Value) or "F",
 		Callback = Config.Callback or function() end,
 		CanChange = Config.CanChange ~= false,
 		Blacklist = Config.Blacklist or {},
 		Picking = false,
 		UIElements = {},
 	}
-
-	local FilteredBlacklist = {}
-
-	for _, Item in next, Keybind.Blacklist do
-		table.insert(FilteredBlacklist, Enum.KeyCode[NormalizeKeyCode(Item)])
-	end
-	table.insert(FilteredBlacklist, Enum.KeyCode[NormalizeKeyCode("Escape")])
 
 	local CanCallback = true
 
@@ -64,7 +41,7 @@ function Element:New(Config)
 	})
 
 	Keybind.UIElements.Keybind = CreateLabel(
-		Keybind.Value,
+		KeybindInput.Display(Keybind.Value),
 		nil,
 		Keybind.KeybindFrame.UIElements.Main,
 		nil,
@@ -102,96 +79,32 @@ function Element:New(Config)
 	end
 
 	function Keybind:Set(v)
-		local normalizedValue = NormalizeKeyCode(v)
+		local normalizedValue = KeybindInput.Normalize(v) or (type(v) == "string" and v)
+		if not normalizedValue or normalizedValue == "Escape" then return false end
 		Keybind.Value = normalizedValue
-		Keybind.UIElements.Keybind.Frame.Frame.TextLabel.Text = normalizedValue
+		Keybind.UIElements.Keybind.Frame.Frame.TextLabel.Text = KeybindInput.Display(normalizedValue)
+		return true
 	end
 
 	if Keybind.Locked then
 		Keybind:Lock()
 	end
 
-	local EndedEvent
-
-	Creator.AddSignal(Keybind.KeybindFrame.UIElements.Main.MouseButton1Click, function()
-		if CanCallback then
-			if Keybind.CanChange then
-				Keybind.Picking = true
-				Keybind.UIElements.Keybind.Frame.Frame.TextLabel.Text = "..."
-
-				--task.wait(0.2)
-
-				local Event
-				Event = UserInputService.InputBegan:Connect(function(Input)
-					local Key
-
-					if Input.UserInputType == Enum.UserInputType.Keyboard then
-						if table.find(FilteredBlacklist, Input.KeyCode) then
-							Key = nil
-							return
-						else
-							Key = Input.KeyCode.Name
-						end
-					elseif
-						Input.UserInputType == Enum.UserInputType.MouseButton1
-						and not table.find(FilteredBlacklist, "MouseLeftButton")
-					then
-						Key = "MouseLeftButton"
-					elseif
-						Input.UserInputType == Enum.UserInputType.MouseButton2
-						and not table.find(FilteredBlacklist, "MouseRightButton")
-					then
-						Key = "MouseRightButton"
-					end
-
-					if EndedEvent then
-						EndedEvent:Disconnect()
-					end
-
-					EndedEvent = UserInputService.InputEnded:Connect(function(Input)
-						if
-							Key
-							and (
-								Input.KeyCode.Name == Key
-								or Key == "MouseLeft" and Input.UserInputType == Enum.UserInputType.MouseButton1
-								or Key == "MouseRight" and Input.UserInputType == Enum.UserInputType.MouseButton2
-							)
-						then
-							Keybind.Picking = false
-
-							Keybind.UIElements.Keybind.Frame.Frame.TextLabel.Text = Key
-							Keybind.Value = Key
-
-							Event:Disconnect()
-							EndedEvent:Disconnect()
-						end
-					end)
-				end)
-			end
-		end
-	end)
-
-	Creator.AddSignal(UserInputService.InputBegan, function(input, gpe)
-		if UserInputService:GetFocusedTextBox() then
-			return
-		end
-		if not CanCallback then
-			return
-		end
-		if Keybind.Picking then
-			return
-		end
-
-		if input.UserInputType == Enum.UserInputType.Keyboard then
-			if input.KeyCode.Name == Keybind.Value then
-				Creator.SafeCallback(Keybind.Callback, input.KeyCode.Name)
-			end
-		elseif input.UserInputType == Enum.UserInputType.MouseButton1 and Keybind.Value == "MouseLeft" then
-			Creator.SafeCallback(Keybind.Callback, "MouseLeft")
-		elseif input.UserInputType == Enum.UserInputType.MouseButton2 and Keybind.Value == "MouseRight" then
-			Creator.SafeCallback(Keybind.Callback, "MouseRight")
-		end
-	end)
+	local disconnectKeybind = KeybindInput.Attach(Keybind.UIElements.Keybind, {
+		ClickTarget = Keybind.KeybindFrame.UIElements.Main,
+		Get = function() return Keybind.Value end,
+		Set = function(key) Keybind:Set(key) end,
+		Enabled = function() return CanCallback end,
+		CanChange = Keybind.CanChange,
+		Blacklist = Keybind.Blacklist,
+		OnPicking = function(value) Keybind.Picking = value end,
+		Activate = function(key) Creator.SafeCallback(Keybind.Callback, key) end,
+	})
+	local destroyFrame = Keybind.KeybindFrame.Destroy
+	function Keybind.KeybindFrame:Destroy()
+		disconnectKeybind()
+		destroyFrame(self)
+	end
 
 	return Keybind.__type, Keybind
 end

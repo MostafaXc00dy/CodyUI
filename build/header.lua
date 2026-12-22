@@ -8,8 +8,7 @@
     
     To view the source code, see the `src/` folder on the official GitHub repository.
     
-    Author: Footagesus (Footages, .ftgs, oftgs)
-    Github: {{REPOSITORY}}
-    Discord: {{DISCORD}}
+     CodyUI by c00dy
+     Github: {{REPOSITORY}}
     License: {{LICENSE}}
 ]]

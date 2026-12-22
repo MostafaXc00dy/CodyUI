@@ -1,10 +1,10 @@
 {
-    "name": "WindUI",
+    "name": "CodyUI",
     "tree": {
         "$className": "DataModel",
 
         "ReplicatedStorage": {
-            "WindUI": {
+            "CodyUI": {
                 "$path": "src/"
             },
             "build": {

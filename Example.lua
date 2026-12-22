@@ -1,3 +1,7 @@
--- Moved to main_example.lua
+local CodyUI = loadstring(game:HttpGet(
+    "https://raw.githubusercontent.com/MostafaXc00dy/CodyUI/main/dist/main.lua"
+))()
 
-loadstring(game:HttpGet("https://raw.githubusercontent.com/Footagesus/WindUI/refs/heads/main/main_example.lua"))()
+local Window = CodyUI:CreateWindow({ Title = "CodyUI" })
+local Tab = Window:Tab({ Title = "Controls" })
+Tab:Toggle({ Title = "Enabled", Value = false })

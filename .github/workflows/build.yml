@@ -1,4 +1,4 @@
-name: Build WindUI (main)
+name: Build CodyUI (main)
 
 on:
   push:

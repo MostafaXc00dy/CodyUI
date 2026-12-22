@@ -16,13 +16,21 @@ ConfigManager = {
             Save = function(obj)
                 return {
                     __type = obj.__type,
-                    value = obj.Default:ToHex(),
+                    value = obj.BaseColor:ToHex(),
                     transparency = obj.Transparency or nil,
+                    rainbow = obj.Rainbow,
+                    rainbowSpeed = obj.RainbowSpeed,
                 }
             end,
             Load = function(element, data)
                 if element and element.Update then
                     element:Update(Color3.fromHex(data.value), data.transparency or nil)
+                    if data.rainbow ~= nil and element.SetRainbow then
+                        element:SetRainbow(data.rainbow)
+                    end
+                    if data.rainbowSpeed ~= nil and element.SetRainbowSpeed then
+                        element:SetRainbowSpeed(data.rainbowSpeed)
+                    end
                 end
             end
         },
@@ -80,14 +88,36 @@ ConfigManager = {
         },
         Toggle = {
             Save = function(obj)
-                return {
+                local data = {
                     __type = obj.__type,
                     value = obj.Value,
                 }
+                if obj.Colorpicker then
+                    data.color = obj.Colorpicker.BaseColor:ToHex()
+                    data.transparency = obj.Colorpicker.Transparency
+                    data.rainbow = obj.Colorpicker.Rainbow
+                    data.rainbowSpeed = obj.Colorpicker.RainbowSpeed
+                end
+                if obj.Keybind then
+                    data.keybind = obj.Keybind.Value
+                end
+                return data
             end,
             Load = function(element, data)
-                if element and element.Set then
+                if element and element.Set and data.value ~= nil then
                     element:Set(data.value)
+                end
+                if element and element.SetColor and data.color then
+                    element:SetColor(Color3.fromHex(data.color), data.transparency)
+                end
+                if element and element.Colorpicker and data.rainbow ~= nil then
+                    element.Colorpicker:SetRainbow(data.rainbow)
+                end
+                if element and element.Colorpicker and data.rainbowSpeed ~= nil then
+                    element.Colorpicker:SetRainbowSpeed(data.rainbowSpeed)
+                end
+                if element and element.SetKeybind and data.keybind then
+                    element:SetKeybind(data.keybind)
                 end
             end
         },
@@ -96,17 +126,17 @@ ConfigManager = {
 
 function ConfigManager:Init(WindowTable)
     if not WindowTable.Folder then
-        warn("[ WindUI.ConfigManager ] Window.Folder is not specified.")
+        warn("[ CodyUI.ConfigManager ] Window.Folder is not specified.")
         return false
     end
     if RunService:IsStudio() or not writefile then
-        warn("[ WindUI.ConfigManager ] The config system doesn't work in the studio.")
+        warn("[ CodyUI.ConfigManager ] The config system doesn't work in the studio.")
         return false
     end
     
     Window = WindowTable
     ConfigManager.Folder = Window.Folder
-    ConfigManager.Path = "WindUI/" .. tostring(ConfigManager.Folder) .. "/config/"
+    ConfigManager.Path = "CodyUI/" .. tostring(ConfigManager.Folder) .. "/config/"
     
     if not isfolder(ConfigManager.Path) then
         makefolder(ConfigManager.Path)
@@ -125,7 +155,7 @@ end
 
 function ConfigManager:SetPath(customPath)
     if not customPath then
-        warn("[ WindUI.ConfigManager ] Custom path is not specified.")
+        warn("[ CodyUI.ConfigManager ] Custom path is not specified.")
         return false
     end
     
@@ -209,7 +239,7 @@ function ConfigManager:CreateConfig(configFilename, autoload)
         
         local success, loadData = pcall(function()
             local readfile = readfile or function() 
-                warn("[ WindUI.ConfigManager ] The config system doesn't work in the studio.") 
+                warn("[ CodyUI.ConfigManager ] The config system doesn't work in the studio.")
                 return nil 
             end
             return HttpService:JSONDecode(readfile(ConfigModule.Path))
@@ -296,9 +326,9 @@ function ConfigManager:CreateConfig(configFilename, autoload)
                     return ConfigModule:Load()
                 end)
                 if success then
-                    if Window.Debug then print("[ WindUI.ConfigManager ] AutoLoaded config: " .. configFilename) end
+                    if Window.Debug then print("[ CodyUI.ConfigManager ] AutoLoaded config: " .. configFilename) end
                 else
-                    warn("[ WindUI.ConfigManager ] Failed to AutoLoad config: " .. configFilename .. " - " .. tostring(result))
+                    warn("[ CodyUI.ConfigManager ] Failed to AutoLoad config: " .. configFilename .. " - " .. tostring(result))
                 end
             end)
         end

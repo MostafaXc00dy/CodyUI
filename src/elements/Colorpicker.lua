@@ -7,25 +7,23 @@ local cloneref = (cloneref or clonereference or function(instance)
 end)
 
 local UserInputService = cloneref(game:GetService("UserInputService"))
-local TouchInputService = cloneref(game:GetService("TouchInputService"))
 local RunService = cloneref(game:GetService("RunService"))
 local Players = cloneref(game:GetService("Players"))
 
-local RenderStepped = RunService.RenderStepped
 local LocalPlayer = Players.LocalPlayer
 local Mouse = LocalPlayer:GetMouse()
 
 local CreateButton = require("../components/ui/Button").New
 local CreateInput = require("../components/ui/Input").New
+local CreateToggle = require("../components/ui/Toggle").New
 
 local Element = {
 	UICorner = 9,
-	--UIPadding = 8
 }
 
 local ActiveSlider = nil
 
-function Element:Colorpicker(Config, Window, WindUI, OnApply)
+function Element:Colorpicker(Config, Window, CodyUI, OnApply)
 	local Colorpicker = {
 		__type = "Colorpicker",
 		Title = Config.Title,
@@ -34,12 +32,28 @@ function Element:Colorpicker(Config, Window, WindUI, OnApply)
 		Callback = Config.Callback,
 		Transparency = Config.Transparency,
 		UIElements = Config.UIElements,
+		ManualColor = Config.BaseColor,
 
 		TextPadding = 10,
 	}
 
 	local Connections = {}
 	local IsTransparency = Colorpicker.Transparency ~= nil
+	local previousColor = Config.BaseColor
+	local previousTransparency = Config.Transparency
+	local previousRainbow = Config.Rainbow
+	local previousRainbowSpeed = Config.RainbowSpeed or 1
+
+	function Colorpicker:Destroy()
+		for _, connection in next, Connections do
+			connection:Disconnect()
+		end
+		Connections = {}
+		Config.IsShowed = false
+		if Colorpicker.ColorpickerFrame.UIElements.FullScreen then
+			Colorpicker.ColorpickerFrame.UIElements.FullScreen:Destroy()
+		end
+	end
 
 	function Colorpicker:SetHSVFromRGB(Color)
 		local H, S, V = Color3.toHSV(Color)
@@ -51,7 +65,7 @@ function Element:Colorpicker(Config, Window, WindUI, OnApply)
 	Colorpicker:SetHSVFromRGB(Colorpicker.Default)
 
 	local ColorpickerModule = require("../components/window/Dialog")
-	local ColorpickerFrame = ColorpickerModule.Create(nil, "Dialog", Window, WindUI, Window.UIElements.Main.Main)
+	local ColorpickerFrame = ColorpickerModule.Create(nil, "Dialog", Window, CodyUI, Window.UIElements.Main.Main)
 
 	Colorpicker.ColorpickerFrame = ColorpickerFrame
 
@@ -168,116 +182,50 @@ function Element:Colorpicker(Config, Window, WindUI, OnApply)
 	--         Colorpicker.UIElements.Inputs.Size = UDim2.new(0,Colorpicker.UIElements.Inputs.UIListLayout.AbsoluteContentSize.X,0,Colorpicker.UIElements.Inputs.UIListLayout.AbsoluteContentSize.Y)
 	--     end)
 
-	local OldColorFrame = New("Frame", {
-		BackgroundColor3 = Colorpicker.Default,
-		Size = UDim2.fromScale(1, 1),
-		BackgroundTransparency = Colorpicker.Transparency,
-	}, {
-		New("UICorner", {
-			CornerRadius = UDim.new(0, 8),
-		}),
-	})
-
-	local OldColorFrameChecker = New("ImageLabel", {
-		Image = "http://www.roblox.com/asset/?id=14204231522",
-		ImageTransparency = 0.45,
-		ScaleType = Enum.ScaleType.Tile,
-		TileSize = UDim2.fromOffset(40, 40),
-		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(75 + 10, 40 + 182 - 24 + 10 + Colorpicker.TextPadding),
-		Size = UDim2.fromOffset(75, 24),
-		Parent = ColorpickerFrame.UIElements.Main,
-	}, {
-		New("UICorner", {
-			CornerRadius = UDim.new(0, 8),
-		}),
-		Creator.NewRoundFrame(8, "SquircleOutline", {
-			ThemeTag = {
-				ImageColor3 = "Outline",
-			},
-			Size = UDim2.new(1, 0, 1, 0),
-			ImageTransparency = 0.85,
-			ZIndex = 99999,
+	local function CreatePreviewBox(PositionX, Color, Transparency)
+		local Fill = New("Frame", {
+			BackgroundColor3 = Color,
+			BackgroundTransparency = Transparency or 0,
+			Size = UDim2.fromScale(1, 1),
+			ZIndex = 2,
 		}, {
-			New("UIGradient", {
-				Rotation = 60,
-				Color = ColorSequence.new({
-					ColorSequenceKeypoint.new(0.0, Color3.fromRGB(255, 255, 255)),
-					ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 255, 255)),
-					ColorSequenceKeypoint.new(1.0, Color3.fromRGB(255, 255, 255)),
-				}),
-				Transparency = NumberSequence.new({
-					NumberSequenceKeypoint.new(0.0, 0.1),
-					NumberSequenceKeypoint.new(0.5, 1),
-					NumberSequenceKeypoint.new(1.0, 0.1),
+			New("UICorner", {
+				CornerRadius = UDim.new(0, 8),
+			}),
+		})
+
+		New("Frame", {
+			Position = UDim2.fromOffset(PositionX, 40 + 182 - 24 + 10 + Colorpicker.TextPadding),
+			Size = UDim2.fromOffset(75, 24),
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			ClipsDescendants = true,
+			Parent = ColorpickerFrame.UIElements.Main,
+		}, {
+			New("UICorner", {
+				CornerRadius = UDim.new(0, 8),
+			}),
+			New("ImageLabel", {
+				Image = "http://www.roblox.com/asset/?id=14204231522",
+				ImageTransparency = 0.45,
+				ScaleType = Enum.ScaleType.Tile,
+				TileSize = UDim2.fromOffset(40, 40),
+				BackgroundTransparency = 1,
+				Size = UDim2.fromScale(1, 1),
+				ZIndex = 1,
+			}, {
+				New("UICorner", {
+					CornerRadius = UDim.new(0, 8),
 				}),
 			}),
-		}),
-		--		New("UIStroke", {
-		--			Thickness = 1,
-		--			Transparency = 0.8,
-		--			ThemeTag = {
-		--			    Color = "Text"
-		--			}
-		--		}),
-		OldColorFrame,
-	})
+			Fill,
+		})
 
-	local NewDisplayFrame = New("Frame", {
-		BackgroundColor3 = Colorpicker.Default,
-		Size = UDim2.fromScale(1, 1),
-		BackgroundTransparency = 0,
-		ZIndex = 9,
-	}, {
-		New("UICorner", {
-			CornerRadius = UDim.new(0, 8),
-		}),
-	})
+		return Fill
+	end
 
-	local NewDisplayFrameChecker = New("ImageLabel", {
-		Image = "http://www.roblox.com/asset/?id=14204231522",
-		ImageTransparency = 0.45,
-		ScaleType = Enum.ScaleType.Tile,
-		TileSize = UDim2.fromOffset(40, 40),
-		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(0, 40 + 182 - 24 + 10 + Colorpicker.TextPadding),
-		Size = UDim2.fromOffset(75, 24),
-		Parent = ColorpickerFrame.UIElements.Main,
-	}, {
-		New("UICorner", {
-			CornerRadius = UDim.new(0, 8),
-		}),
-		--		New("UIStroke", {
-		--			Thickness = 1,
-		--			Transparency = 0.8,
-		--			ThemeTag = {
-		--			    Color = "Text"
-		--			}
-		--		}),
-		Creator.NewRoundFrame(8, "SquircleOutline", {
-			ThemeTag = {
-				ImageColor3 = "Outline",
-			},
-			Size = UDim2.new(1, 0, 1, 0),
-			ImageTransparency = 0.85,
-			ZIndex = 99999,
-		}, {
-			New("UIGradient", {
-				Rotation = 60,
-				Color = ColorSequence.new({
-					ColorSequenceKeypoint.new(0.0, Color3.fromRGB(255, 255, 255)),
-					ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 255, 255)),
-					ColorSequenceKeypoint.new(1.0, Color3.fromRGB(255, 255, 255)),
-				}),
-				Transparency = NumberSequence.new({
-					NumberSequenceKeypoint.new(0.0, 0.1),
-					NumberSequenceKeypoint.new(0.5, 1),
-					NumberSequenceKeypoint.new(1.0, 0.1),
-				}),
-			}),
-		}),
-		NewDisplayFrame,
-	})
+	local OldColorFrame = CreatePreviewBox(75 + 10, Colorpicker.Default, Colorpicker.Transparency)
+	local NewDisplayFrame = CreatePreviewBox(0, Colorpicker.Default, 0)
 
 	local SequenceTable = {}
 
@@ -370,10 +318,228 @@ function Element:Colorpicker(Config, Window, WindUI, OnApply)
 		AlphaInput = CreateNewInput("Alpha", ((1 - Colorpicker.Transparency) * 100) .. "%")
 	end
 
+	local RainbowRow = New("TextButton", {
+		Name = "Rainbow",
+		Text = "",
+		BackgroundTransparency = 1,
+		Size = UDim2.new(0, 120, 0, 30),
+		Position = UDim2.fromOffset(IsTransparency and 230 or 214, 40 + Colorpicker.TextPadding + (IsTransparency and 5 or 4) * 40),
+		Parent = ColorpickerFrame.UIElements.Main,
+	}, {
+		New("TextLabel", {
+			Name = "Label",
+			Text = "Rainbow",
+			FontFace = Font.new(Creator.Font, Enum.FontWeight.Medium),
+			TextSize = 16,
+			TextXAlignment = "Left",
+			BackgroundTransparency = 1,
+			Size = UDim2.new(1, -48, 1, 0),
+			ThemeTag = { TextColor3 = "Text" },
+		}),
+	})
+	local RainbowControl, RainbowToggle = CreateToggle(Config.Rainbow, nil, 23, RainbowRow, nil, false, { Window = Window })
+	RainbowControl.AnchorPoint = Vector2.new(1, 0.5)
+	RainbowControl.Position = UDim2.new(1, 0, 0.5, 0)
+	RainbowToggle:Set(Config.Rainbow, false, true)
+	function Colorpicker:UpdateRainbow(enabled)
+		RainbowToggle:Set(enabled, false, true)
+	end
+	local function ToggleRainbow()
+		Config:SetRainbow(not Config.Rainbow)
+		RainbowToggle:Set(Config.Rainbow, false)
+	end
+	Creator.AddSignal(RainbowRow.MouseButton1Click, ToggleRainbow)
+	Creator.AddSignal(RainbowControl.ToggleFrame.Hitbox.MouseButton1Click, ToggleRainbow)
+
+	local RainbowSpeedMin, RainbowSpeedMax, RainbowSpeedStep = 0.1, 5, 0.1
+
+	local function ClampRainbowSpeed(value)
+		value = tonumber(value) or 1
+		value = math.clamp(value, RainbowSpeedMin, RainbowSpeedMax)
+		return math.floor(value / RainbowSpeedStep + 0.5) * RainbowSpeedStep
+	end
+
+	local function FormatRainbowSpeed(value)
+		return string.format("%.1f", value)
+	end
+
+	local RainbowSpeedRowY = 40 + Colorpicker.TextPadding + (IsTransparency and 5 or 4) * 40 + 34
+
+	local SpeedRow = New("Frame", {
+		Name = "RainbowSpeed",
+		Size = UDim2.fromOffset(120, 26),
+		Position = UDim2.fromOffset(IsTransparency and 230 or 214, RainbowSpeedRowY),
+		BackgroundTransparency = 1,
+		Parent = ColorpickerFrame.UIElements.Main,
+	})
+
+	New("TextLabel", {
+		Name = "Label",
+		Text = "Speed",
+		FontFace = Font.new(Creator.Font, Enum.FontWeight.Medium),
+		TextSize = 14,
+		TextXAlignment = "Left",
+		BackgroundTransparency = 1,
+		Size = UDim2.fromOffset(40, 26),
+		Position = UDim2.fromOffset(0, 0),
+		ThemeTag = { TextColor3 = "Text" },
+		Parent = SpeedRow,
+	})
+
+	local SpeedHit = New("Frame", {
+		Name = "Hit",
+		Size = UDim2.fromOffset(50, 26),
+		Position = UDim2.fromOffset(44, 0),
+		BackgroundTransparency = 1,
+		Active = true,
+		Parent = SpeedRow,
+	})
+
+	local SpeedFill
+	Creator.NewRoundFrame(99, "Squircle", {
+		ImageTransparency = 0.9,
+		ThemeTag = { ImageColor3 = "Text" },
+		Size = UDim2.new(1, -13, 0, 4),
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 6.5, 0.5, 0),
+		Parent = SpeedHit,
+	}, {
+		Creator.NewRoundFrame(99, "Squircle", {
+			Name = "Frame",
+			Size = UDim2.new(0, 0, 1, 0),
+			ImageTransparency = 0.1,
+			ThemeTag = { ImageColor3 = "Slider" },
+		}, {
+			Creator.NewRoundFrame(99, "Squircle", {
+				Name = "Thumb",
+				Size = UDim2.fromOffset(13, 13),
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.new(1, 0, 0.5, 0),
+				ThemeTag = { ImageColor3 = "SliderThumb" },
+			}),
+		}),
+	})
+	SpeedFill = SpeedHit:GetChildren()[1]:GetChildren()[1]
+
+	local SpeedValue = New("TextBox", {
+		Name = "Value",
+		Size = UDim2.fromOffset(24, 26),
+		Position = UDim2.fromOffset(96, 0),
+		Text = FormatRainbowSpeed(ClampRainbowSpeed(Config.RainbowSpeed or 1)),
+		TextSize = 14,
+		FontFace = Font.new(Creator.Font, Enum.FontWeight.Medium),
+		TextXAlignment = "Right",
+		TextTransparency = 0.4,
+		BackgroundTransparency = 1,
+		ClearTextOnFocus = false,
+		ThemeTag = { TextColor3 = "Text" },
+		Parent = SpeedRow,
+	})
+
+	local function SetRainbowSpeedUI(value)
+		value = ClampRainbowSpeed(value)
+		local delta = (value - RainbowSpeedMin) / (RainbowSpeedMax - RainbowSpeedMin)
+		Tween(SpeedFill, 0.05, { Size = UDim2.new(delta, 0, 1, 0) }):Play()
+		SpeedValue.Text = FormatRainbowSpeed(value)
+		return value
+	end
+
+	SetRainbowSpeedUI(Config.RainbowSpeed or 1)
+	Config.RainbowSpeed = ClampRainbowSpeed(Config.RainbowSpeed or 1)
+	Colorpicker.RainbowSpeed = Config.RainbowSpeed
+
+	function Colorpicker:UpdateRainbowSpeed(speed)
+		Config.RainbowSpeed = ClampRainbowSpeed(speed)
+		Colorpicker.RainbowSpeed = Config.RainbowSpeed
+		SetRainbowSpeedUI(Colorpicker.RainbowSpeed)
+	end
+
+	local SpeedInputId = CodyUI.GenerateGUID()
+	local speedMoveConnection, speedReleaseConnection
+
+	local function StopRainbowSpeedDrag()
+		if speedMoveConnection then
+			speedMoveConnection:Disconnect()
+			speedMoveConnection = nil
+		end
+		if speedReleaseConnection then
+			speedReleaseConnection:Disconnect()
+			speedReleaseConnection = nil
+		end
+		if CodyUI.CurrentInput == SpeedInputId then
+			CodyUI.CurrentInput = nil
+		end
+	end
+
+	table.insert(
+		Connections,
+		Creator.AddSignal(SpeedHit.InputBegan, function(input)
+			if
+				input.UserInputType ~= Enum.UserInputType.MouseButton1
+				and input.UserInputType ~= Enum.UserInputType.Touch
+			then
+				return
+			end
+			if CodyUI.CurrentInput and CodyUI.CurrentInput ~= SpeedInputId then
+				return
+			end
+			CodyUI.CurrentInput = SpeedInputId
+
+			local isTouch = input.UserInputType == Enum.UserInputType.Touch
+			local function GetPointerX()
+				return isTouch and input.Position.X or UserInputService:GetMouseLocation().X
+			end
+			local function UpdateFromPointer()
+				local delta = math.clamp(
+					(GetPointerX() - SpeedHit.AbsolutePosition.X) / SpeedHit.AbsoluteSize.X,
+					0,
+					1
+				)
+				local value = ClampRainbowSpeed(RainbowSpeedMin + delta * (RainbowSpeedMax - RainbowSpeedMin))
+				if value ~= Config.RainbowSpeed then
+					Config.RainbowSpeed = value
+					Colorpicker.RainbowSpeed = value
+					Tween(SpeedFill, 0.05, { Size = UDim2.new(delta, 0, 1, 0) }):Play()
+					SpeedValue.Text = FormatRainbowSpeed(value)
+				end
+			end
+
+			StopRainbowSpeedDrag()
+			CodyUI.CurrentInput = SpeedInputId
+			UpdateFromPointer()
+
+			speedMoveConnection = RunService.RenderStepped:Connect(UpdateFromPointer)
+			speedReleaseConnection = UserInputService.InputEnded:Connect(function(endInput)
+				if
+					endInput.UserInputType == Enum.UserInputType.MouseButton1
+					or endInput.UserInputType == Enum.UserInputType.Touch
+				then
+					StopRainbowSpeedDrag()
+				end
+			end)
+		end)
+	)
+
+	table.insert(
+		Connections,
+		Creator.AddSignal(SpeedValue.FocusLost, function(enterPressed)
+			if enterPressed then
+				local value = tonumber(SpeedValue.Text)
+				if value then
+					Config.RainbowSpeed = ClampRainbowSpeed(value)
+					Colorpicker.RainbowSpeed = Config.RainbowSpeed
+				end
+			end
+			SetRainbowSpeedUI(Config.RainbowSpeed)
+		end)
+	)
+
+	local ButtonsY = math.max(296, RainbowSpeedRowY + 26 + 16)
+
 	local ButtonsContent = New("Frame", {
 		Size = UDim2.new(0, 0, 0, 40),
 		AutomaticSize = "Y",
-		Position = UDim2.new(0, 0, 0, 40 + 8 + 182 + 24 + Colorpicker.TextPadding),
+		Position = UDim2.new(0, 0, 0, ButtonsY),
 		BackgroundTransparency = 1,
 		Parent = ColorpickerFrame.UIElements.Main,
 		LayoutOrder = 4,
@@ -411,11 +577,17 @@ function Element:Colorpicker(Config, Window, WindUI, OnApply)
 			Title = "Cancel",
 			Variant = "Secondary",
 			Callback = function()
+				StopRainbowSpeedDrag()
+				Config:SetRainbow(false)
+				Config.RainbowSpeed = ClampRainbowSpeed(previousRainbowSpeed)
+				Config:Update(previousColor, previousTransparency)
+				Config:SetRainbow(previousRainbow)
 				Config.IsShowed = false
 				for _, Conn in next, Connections do
 					Conn:Disconnect()
 				end
 				Connections = {}
+				Config:RefreshRainbow()
 			end,
 		},
 		{
@@ -423,13 +595,15 @@ function Element:Colorpicker(Config, Window, WindUI, OnApply)
 			--Icon = "chevron-right",
 			Variant = "Primary",
 			Callback = function()
+				StopRainbowSpeedDrag()
 				Config.IsShowed = false
 				for _, Conn in next, Connections do
 					Conn:Disconnect()
 				end
 				Connections = {}
 
-				OnApply(Color3.fromHSV(Colorpicker.Hue, Colorpicker.Sat, Colorpicker.Vib), Colorpicker.Transparency)
+				OnApply(Colorpicker.ManualColor, Colorpicker.Transparency)
+				Config:RefreshRainbow()
 			end,
 		},
 	}
@@ -526,11 +700,15 @@ function Element:Colorpicker(Config, Window, WindUI, OnApply)
 		return Number:find("%.") and tonumber(Number:sub(1, Number:find("%.") + Factor)) or Number
 	end
 
-	function Colorpicker:Update(color, transparency)
+	function Colorpicker:Update(color, transparency, fromRainbow)
 		if color then
 			Hue, Sat, Vib = Color3.toHSV(color)
+			Colorpicker.Hue, Colorpicker.Sat, Colorpicker.Vib = Hue, Sat, Vib
 		else
 			Hue, Sat, Vib = Colorpicker.Hue, Colorpicker.Sat, Colorpicker.Vib
+		end
+		if not fromRainbow then
+			Colorpicker.ManualColor = Color3.fromHSV(Hue, Sat, Vib)
 		end
 
 		Colorpicker.UIElements.SatVibMap.BackgroundColor3 = Color3.fromHSV(Hue, 1, 1)
@@ -658,7 +836,7 @@ function Element:Colorpicker(Config, Window, WindUI, OnApply)
 		Colorpicker:Update()
 	end
 
-	local CurInput = WindUI.GenerateGUID()
+	local CurInput = CodyUI.GenerateGUID()
 
 	table.insert(
 		Connections,
@@ -690,10 +868,10 @@ function Element:Colorpicker(Config, Window, WindUI, OnApply)
 				return
 			end
 
-			if WindUI.CurrentInput and WindUI.CurrentInput ~= CurInput then
+			if CodyUI.CurrentInput and CodyUI.CurrentInput ~= CurInput then
 				return
 			end
-			WindUI.CurrentInput = CurInput
+			CodyUI.CurrentInput = CurInput
 
 			if ActiveSlider and ActiveSlider ~= "SatVib" then
 				return
@@ -715,10 +893,10 @@ function Element:Colorpicker(Config, Window, WindUI, OnApply)
 				return
 			end
 
-			if WindUI.CurrentInput and WindUI.CurrentInput ~= CurInput then
+			if CodyUI.CurrentInput and CodyUI.CurrentInput ~= CurInput then
 				return
 			end
-			WindUI.CurrentInput = CurInput
+			CodyUI.CurrentInput = CurInput
 
 			if ActiveSlider and ActiveSlider ~= "Hue" then
 				return
@@ -741,10 +919,10 @@ function Element:Colorpicker(Config, Window, WindUI, OnApply)
 					return
 				end
 
-				if WindUI.CurrentInput and WindUI.CurrentInput ~= CurInput then
+				if CodyUI.CurrentInput and CodyUI.CurrentInput ~= CurInput then
 					return
 				end
-				WindUI.CurrentInput = CurInput
+				CodyUI.CurrentInput = CurInput
 
 				if ActiveSlider and ActiveSlider ~= "Transparency" then
 					return
@@ -762,10 +940,10 @@ function Element:Colorpicker(Config, Window, WindUI, OnApply)
 		UserInputService.InputEnded:Connect(function(input)
 			ActiveSlider = nil
 
-			if WindUI.CurrentInput and WindUI.CurrentInput ~= CurInput then
+			if CodyUI.CurrentInput and CodyUI.CurrentInput ~= CurInput then
 				return
 			end
-			WindUI.CurrentInput = nil
+			CodyUI.CurrentInput = nil
 		end)
 	)
 
@@ -780,6 +958,7 @@ function Element:New(Config)
 		Locked = Config.Locked or false,
 		LockedTitle = Config.LockedTitle,
 		Default = Config.Default or Color3.new(1, 1, 1),
+		BaseColor = Config.Default or Color3.new(1, 1, 1),
 		Callback = Config.Callback or function() end,
 		--Window = Config.Window,
 		UIScale = Config.UIScale,
@@ -787,34 +966,136 @@ function Element:New(Config)
 		UIElements = {},
 
 		IsShowed = false,
+		Rainbow = false,
+		RainbowActive = Config.RainbowActive ~= false,
+		RainbowSpeed = math.clamp(tonumber(Config.RainbowSpeed) or 1, 0.1, 5),
 	}
 
 	local CanCallback = true
+	local rainbowConnection
+	local lastRainbowUpdate = 0
+	local activeDialog
+	local rainbowColor
+	local rainbowHue = 0
+	local swatchConnection
+	local swatch
+	local function showColor(color)
+		if swatch then
+			if Config.ControlParent then
+				swatch.BackgroundColor3 = color
+			else
+				swatch.ImageColor3 = color
+			end
+		end
+	end
 
-	--if Config.Window.NewElements then Element.UICorner = 14 end
+	local function stopRainbowLoop()
+		if rainbowConnection then
+			rainbowConnection:Disconnect()
+			rainbowConnection = nil
+		end
+	end
 
-	Colorpicker.ColorpickerFrame = require("../components/window/Element")({
-		Title = Colorpicker.Title,
-		Desc = Colorpicker.Desc,
-		Parent = Config.Parent,
-		TextOffset = 40,
-		Hover = false,
-		Tab = Config.Tab,
-		Index = Config.Index,
-		Window = Config.Window,
-		ElementTable = Colorpicker,
-		ParentConfig = Config,
-		Tags = Config.Tags,
-	})
+	local function refreshRainbow()
+		local wasRunning = rainbowConnection ~= nil
+		stopRainbowLoop()
+		local function IsRainbowRunning()
+			return Colorpicker.Rainbow and (Colorpicker.RainbowActive or (activeDialog ~= nil and Colorpicker.IsShowed))
+		end
 
-	Colorpicker.UIElements.Colorpicker = Creator.NewRoundFrame(Element.UICorner, "Squircle", {
+		if IsRainbowRunning() then
+			lastRainbowUpdate = 0
+			rainbowConnection = Creator.AddSignal(RunService.Heartbeat, function(dt)
+				local now = os.clock()
+				rainbowHue = (rainbowHue + dt * 0.15 * (Colorpicker.RainbowSpeed or 1)) % 1
+				rainbowColor = Color3.fromHSV(rainbowHue, 1, 1)
+				showColor(rainbowColor)
+				if now - lastRainbowUpdate >= 1 / 30 then
+					lastRainbowUpdate = now
+					if activeDialog and Colorpicker.IsShowed then
+						activeDialog:Update(rainbowColor, Colorpicker.Transparency, true)
+					end
+					Creator.SafeCallback(Colorpicker.Callback, rainbowColor, Colorpicker.Transparency)
+				end
+			end)
+		else
+			showColor(Colorpicker.BaseColor)
+			if wasRunning then
+				Creator.SafeCallback(Colorpicker.Callback, Colorpicker.BaseColor, Colorpicker.Transparency)
+			end
+		end
+	end
+
+	function Colorpicker:RefreshRainbow()
+		refreshRainbow()
+	end
+
+	function Colorpicker:SetRainbowActive(active)
+		active = active ~= false
+		if Colorpicker.RainbowActive ~= active then
+			Colorpicker.RainbowActive = active
+			refreshRainbow()
+		end
+	end
+
+	function Colorpicker:SetRainbowSpeed(speed)
+		speed = math.clamp(tonumber(speed) or 1, 0.1, 5)
+		Colorpicker.RainbowSpeed = speed
+		if activeDialog and Colorpicker.IsShowed and activeDialog.UpdateRainbowSpeed then
+			activeDialog:UpdateRainbowSpeed(speed)
+		end
+	end
+
+	function Colorpicker:SetRainbow(enabled)
+		enabled = enabled == true
+		if Colorpicker.Rainbow == enabled then
+			return
+		end
+		Colorpicker.Rainbow = enabled
+		if activeDialog and Colorpicker.IsShowed then
+			activeDialog:UpdateRainbow(enabled)
+		end
+		refreshRainbow()
+	end
+
+	if not Config.ControlParent then
+		Colorpicker.ColorpickerFrame = require("../components/window/Element")({
+			Title = Colorpicker.Title,
+			Desc = Colorpicker.Desc,
+			Parent = Config.Parent,
+			TextOffset = 40,
+			Hover = false,
+			Tab = Config.Tab,
+			Index = Config.Index,
+			Window = Config.Window,
+			ElementTable = Colorpicker,
+			ParentConfig = Config,
+			Tags = Config.Tags,
+		})
+	end
+
+	Colorpicker.UIElements.Colorpicker = Config.ControlParent and New("TextButton", {
+		BackgroundColor3 = Colorpicker.BaseColor,
+		BackgroundTransparency = 0,
+		BorderSizePixel = 0,
+		Text = "",
+		AutoButtonColor = false,
+		Active = true,
+		Parent = Config.ControlParent,
+		Size = UDim2.fromScale(1, 1),
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, 0, 0.5, 0),
+		ZIndex = 2,
+	}, {
+		New("UICorner", { CornerRadius = UDim.new(0, 8) }),
+	}) or Creator.NewRoundFrame(Element.UICorner, "Squircle", {
 		ImageTransparency = 0,
 		Active = true,
-		ImageColor3 = Colorpicker.Default,
-		Parent = Colorpicker.ColorpickerFrame.UIElements.Main,
+		ImageColor3 = Colorpicker.BaseColor,
+		Parent = Config.ControlParent or Colorpicker.ColorpickerFrame.UIElements.Main,
 		Size = UDim2.new(0, 26, 0, 26),
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, 0, 0, 0),
+		AnchorPoint = Vector2.new(1, Config.ControlParent and 0.5 or 0),
+		Position = UDim2.new(1, 0, Config.ControlParent and 0.5 or 0, 0),
 		ZIndex = 2,
 	}, {
 		Creator.NewRoundFrame(Element.UICorner, "SquircleGlass", {
@@ -825,16 +1106,21 @@ function Element:New(Config)
 			ImageTransparency = 0.55,
 		}),
 	}, true)
+	swatch = Colorpicker.UIElements.Colorpicker
 
 	function Colorpicker:Lock()
 		Colorpicker.Locked = true
 		CanCallback = false
-		return Colorpicker.ColorpickerFrame:Lock(Colorpicker.LockedTitle)
+		if Colorpicker.ColorpickerFrame then
+			return Colorpicker.ColorpickerFrame:Lock(Colorpicker.LockedTitle)
+		end
 	end
 	function Colorpicker:Unlock()
 		Colorpicker.Locked = false
 		CanCallback = true
-		return Colorpicker.ColorpickerFrame:Unlock()
+		if Colorpicker.ColorpickerFrame then
+			return Colorpicker.ColorpickerFrame:Unlock()
+		end
 	end
 
 	if Colorpicker.Locked then
@@ -842,10 +1128,15 @@ function Element:New(Config)
 	end
 
 	function Colorpicker:Update(Color, Transparency)
-		Colorpicker.UIElements.Colorpicker.ImageTransparency = Transparency or 0
-		Colorpicker.UIElements.Colorpicker.ImageColor3 = Color
+		if not Config.ControlParent then
+			swatch.ImageTransparency = Transparency or 0
+		end
+		if not (Colorpicker.Rainbow and Colorpicker.RainbowActive) then
+			showColor(Color)
+		end
+		Colorpicker.BaseColor = Color
 		Colorpicker.Default = Color
-		if Transparency then
+		if Transparency ~= nil then
 			Colorpicker.Transparency = Transparency
 		end
 	end
@@ -854,19 +1145,45 @@ function Element:New(Config)
 		return Colorpicker:Update(c, t)
 	end
 
-	Creator.AddSignal(Colorpicker.UIElements.Colorpicker.MouseButton1Click, function()
+	function Colorpicker:DestroyDialog()
+		if activeDialog then
+			activeDialog:Destroy()
+			activeDialog = nil
+		end
+	end
+
+	function Colorpicker:DestroyRainbow()
+		stopRainbowLoop()
+		Colorpicker.Rainbow = false
+		if swatchConnection then
+			swatchConnection:Disconnect()
+			swatchConnection = nil
+		end
+		Colorpicker:DestroyDialog()
+	end
+
+	swatchConnection = Creator.AddSignal(swatch.MouseButton1Click, function()
 		if CanCallback and not Colorpicker.IsShowed then
 			Colorpicker.IsShowed = true
 
-			Element:Colorpicker(Colorpicker, Config.Window, Config.WindUI, function(color, transparency)
+			activeDialog = Element:Colorpicker(Colorpicker, Config.Window, Config.CodyUI, function(color, transparency)
 				Colorpicker:Update(color, transparency)
-				Colorpicker.Default = color
-				Colorpicker.Transparency = transparency
-				Creator.SafeCallback(Colorpicker.Callback, color, transparency)
-			end).ColorpickerFrame
-				:Open()
+				if not (Colorpicker.Rainbow and Colorpicker.RainbowActive) then
+					Creator.SafeCallback(Colorpicker.Callback, color, transparency)
+				end
+			end)
+			activeDialog.ColorpickerFrame:Open()
+			Colorpicker:RefreshRainbow()
 		end
 	end)
+
+	if Colorpicker.ColorpickerFrame then
+		local destroyFrame = Colorpicker.ColorpickerFrame.Destroy
+		function Colorpicker.ColorpickerFrame:Destroy()
+			Colorpicker:DestroyRainbow()
+			destroyFrame(self)
+		end
+	end
 
 	return Colorpicker.__type, Colorpicker
 end
